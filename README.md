@@ -26,9 +26,16 @@ Abra `http://localhost:8000` no Chrome.
 3. Placa: **ESP32 Dev Module**. Se faltar espaço: Tools, Partition Scheme, **Huge APP**.
 4. Grave com as pilhas desligadas e siga `docs/calibracao.md` antes de andar.
 
+## Hardware e aulas
+- `montagem/`: simulador da montagem eletrônica, com esquema elétrico e tabela de fios. No site: `/sapilab/montagem/`.
+- `tabuleiro/`: tabuleiro de coordenadas em MDF para a laser, com réguas, casa, escola e obstáculos.
+- LED e buzzer têm um resistor de 220 ohms cada um.
+
 ## Testes
 ```
 node tests/app.test.js
+node tests/montagem.test.js
+node tests/aulas.test.js
 bash tests/firmware.test.sh
 ```
 O segundo usa um Arduino de mentira. **O programa ainda não foi compilado para o ESP32 nem testado no robô real.** As danças foram conferidas só em simulação de física.

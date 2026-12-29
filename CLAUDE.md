@@ -4,6 +4,8 @@
 - `js/blocos.js`: blocos, desafios e execução. `js/robo.js`: Bluetooth. `js/app.js`: tela.
 - `firmware/sapi_firmware/movimentos.h` é gerado. Não edite.
 - `angulos()` existe em JS e em C++ e as duas precisam dar o mesmo resultado.
+- `montagem/dados.js` tem todos os fios. Se mudar um pino no `.ino`, mude lá, rode `node tools/gerar-esquema.js` e `node tests/montagem.test.js`.
+- `tabuleiro/*.svg` são gerados por `gerar_tabuleiro.py`. Um caminho fechado por forma, sem miolo.
 - Ao publicar, mude o número da versão em `sw.js`.
 
 ## Limites do robô (não afrouxar)

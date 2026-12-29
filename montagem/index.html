@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Montagem eletrônica do Sapi</title>
+<meta name="description" content="Simulador da montagem eletrônica do robô Sapi, com esquema elétrico e testes.">
+<link rel="icon" href="../icone.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="montagem.css">
+</head>
+<body>
+<header><img class="marca" src="../img/sapienza-simbolo.svg" alt="Sapienza"><h1>Montagem eletrônica do Sapi</h1><a class="volta" href="../">SapiLab</a></header>
+<nav id="abas" role="tablist" aria-label="Modos"></nav>
+<main>
+  <section id="mesa" aria-label="Desenho da montagem"><svg id="cena" viewBox="0 0 1200 900" role="group" aria-label="Componentes e fios"></svg><label class="zoom"><input type="checkbox" id="zoom" checked> Aproximar do fio</label></section>
+  <section id="lado" aria-live="polite"></section>
+  <section id="folha" hidden></section>
+</main>
+<footer><img src="../img/sapienza-escuro.svg" alt="Sapienza Tecnologia Educacional"></footer>
+<script src="dados.js"></script><script src="montagem.js"></script>
+</body>
+</html>
