@@ -1,0 +1,17 @@
+# SapiLab: notas para o Claude Code
+- HTML, CSS e JS puros, sem dependências nem build. Interface em português do Brasil.
+- `js/motor.js` é a única fonte dos movimentos. Depois de mudar: `node tools/gerar-movimentos.js` e `bash tests/firmware.test.sh`.
+- `js/blocos.js`: blocos, desafios e execução. `js/robo.js`: Bluetooth. `js/app.js`: tela.
+- `firmware/sapi_firmware/movimentos.h` é gerado. Não edite.
+- `angulos()` existe em JS e em C++ e as duas precisam dar o mesmo resultado.
+- Ao publicar, mude o número da versão em `sw.js`.
+
+## Limites do robô (não afrouxar)
+- Quadril até 12 graus, tornozelo até 17. Os batentes ficam em 14 e 19.
+- Servos sem sinal 1 s depois de parar. 3 min de movimento, 1 min de descanso.
+- Sem sinal do app ou sem conexão: pés no chão e servos soltos.
+- Servos ligados um por vez, com 0,2 s entre eles.
+
+## Marca
+- Logo oficial em `img/`: use a versão escura sobre fundo escuro e a clara sobre fundo claro. Não recolorir nem esticar.
+- Visual próprio (trilha de passos). Não copiar formas, nomes nem personagens do Scratch ou do Otto.

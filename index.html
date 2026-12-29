@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SapiLab</title>
+<meta name="claude:search" content="SapiLab, o app da Sapienza para programar o robô Sapi com blocos em português. A pessoa monta uma trilha de blocos, testa num tabuleiro cartesiano e vê o robô andar, dançar e tocar. Tem desafios de robótica e matemática. Visual azul e amarelo.">
+<meta name="theme-color" content="#1f4fa3">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <img class="marca" src="img/sapienza-simbolo.svg" alt="Sapienza"><h1>SapiLab</h1>
+  <button id="conectar" class="fio">Conectar</button>
+  <button id="menu" class="fio" aria-label="Mais opções" aria-expanded="false">Mais</button>
+</header>
+<main>
+  <section id="cena" aria-label="Tabuleiro e palco">
+    <div class="missao"><label for="desafio">Desafio</label><select id="desafio"></select><p id="oque"></p></div>
+    <div class="quadros">
+      <div class="mapa"><svg id="mapa" viewBox="0 0 320 320" role="img" aria-label="Tabuleiro com coordenadas"></svg></div>
+      <div class="palco"><svg id="sapi" viewBox="-90 -4 180 236" role="img" aria-label="Sapi visto de frente"></svg></div>
+    </div>
+    <div class="comando">
+      <button id="rodar">Rodar</button><button id="zerar" class="fio">Voltar ao início</button>
+      <label class="ritmo"><input type="checkbox" id="real"> Tempo real</label>
+      <img class="selo" src="img/sapienza-escuro.svg" alt="Sapienza Tecnologia Educacional">
+      <p id="fala" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+  <section id="oficina" aria-label="Programa">
+    <div class="topo"><h2>Trilha</h2><span id="total"></span><button id="desfazer">Desfazer</button><button id="limpar">Limpar</button></div>
+    <div id="trilha"></div>
+    <div id="gaveta"><div id="cats" role="tablist" aria-label="Tipos de bloco"></div><div id="pecas"></div></div>
+  </section>
+</main>
+<dialog id="painel"><div id="conteudo"></div></dialog>
+<script src="js/motor.js"></script>
+<script src="js/blocos.js"></script>
+<script src="js/robo.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
