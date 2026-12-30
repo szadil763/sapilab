@@ -8,7 +8,7 @@
   function linha(l) {
     if (!espera || !/^(OK|ERR|S|I)\b/.test(l)) return;
     const e = espera; espera = null; clearTimeout(e.t);
-    if (l.startsWith('ERR')) { const c = l.slice(4).trim(); e.nao(new Error(ERROS[c] || 'O robô respondeu: ' + c)); } else e.sim(l);
+    if (l.startsWith('ERR')) { const c = l.slice(4).trim(); e.nao(Object.assign(new Error(ERROS[c] || 'O robô respondeu: ' + c), { codigo: c })); } else e.sim(l);
   }
   function fim() { clearInterval(vivo); rx = null; if (espera) { clearTimeout(espera.t); espera.nao(new Error('A conexão com o Sapi caiu.')); espera = null; } aoMudar(false); }
   async function conectar() {

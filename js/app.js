@@ -1,6 +1,6 @@
 /* Tela do SapiLab: trilha de blocos, tabuleiro, palco e painéis. */
 {
-  const B = SapiBlocos, M = SapiMotor, R = SapiRobo, $ = (i) => document.getElementById(i);
+  const B = SapiBlocos, M = SapiMotor, R = SapiRobo, H = SapiTempo, $ = (i) => document.getElementById(i);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const calma = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let des = B.DESAFIOS[0], prog = des.ini(), cat = 'mov', cursor = 'raiz', hist = [], salvos = {}, obstLivre = [[4, 2]], m, rodando = false, pare = false, agora = '', luz = 0, audio;
@@ -10,7 +10,7 @@
   const guarda = () => { salvos[des.id] = prog; try { localStorage.setItem('sapilab', JSON.stringify(estado())); } catch {} };
   const abre = (e) => {
     if (!e || typeof e !== 'object') return;
-    if (Array.isArray(e.obstLivre)) obstLivre = e.obstLivre.filter((o) => Array.isArray(o) && o.length === 2 && o.every(Number.isInteger)).slice(0, 40);
+    if (Array.isArray(e.obstLivre)) obstLivre = e.obstLivre.filter((o) => Array.isArray(o) && o.length === 2 && o.every((v) => Number.isInteger(v) && v >= 0 && v <= 5)).slice(0, 40);
     for (const d of B.DESAFIOS) if (e.salvos && e.salvos[d.id]) salvos[d.id] = B.limpar(e.salvos[d.id]);
     des = B.DESAFIOS.find((d) => d.id === e.d) || B.DESAFIOS[0]; prog = salvos[des.id] || des.ini();
   };
@@ -33,12 +33,15 @@
     return `<div class="bloco ${d.cat}${d.c ? ' abraca' : ''}${agora === b.id ? ' agora' : ''}" data-id="${b.id}" style="z-index:${z}"><div class="faixa peca"><button class="alca" data-alca="${b.id}" aria-label="Mover: arraste ou use as setas">${PONTOS}</button><div class="frase">${d.txt.split(/(\{\w+\})/).map((t) => t[0] === '{' ? campo(b, t.slice(1, -1)) : t.trim() ? `<span>${t.trim()}</span>` : '').join('')}</div><button class="tira" data-tira="${b.id}" aria-label="Tirar bloco">×</button></div>${d.c ? `<div class="dentro">${vLista(b.c, b.id + ':c')}</div>` : ''}${d.s ? `<div class="senao peca">senão</div><div class="dentro">${vLista(b.s, b.id + ':s')}</div>` : ''}${d.c ? '<div class="pe peca"></div>' : ''}</div>`; };
   function desenha() {
     if (!lista(cursor)) cursor = 'raiz';
+    estima();
     $('trilha').innerHTML = '<div class="inicio peca">Quando tocar em Rodar</div>' + vLista(prog, 'raiz');
     const t = B.contar(prog); $('total').textContent = t === 1 ? '1 bloco' : t + ' blocos'; $('desfazer').disabled = !hist.length;
     $('cats').innerHTML = B.CATS.map(([c, n]) => `<button role="tab" class="${c}" aria-selected="${c === cat}" data-cat="${c}">${n}</button>`).join('');
     const pecas = cat === 'dan' ? B.DANCAS.map(([v, n]) => ['dancar', n, v]) : Object.entries(B.DEF).filter(([, d]) => d.cat === cat).map(([t, d]) => [t, d.txt.replace(/\{(\w+)\}/g, (_, k) => d.p[k].k === 'sel' ? d.p[k].o.find((o) => o[0] === d.ini[k])[1] : d.ini[k]), '']);
     $('pecas').innerHTML = pecas.map(([t, n, v]) => `<button class="peca ${cat}" data-peca="${t}" data-v="${v}">${esc(n)}</button>`).join('');
   }
+  let pedido = 0;
+  async function estima() { const n = ++pedido, e = await H.estima(prog, criaMundo()); if (n === pedido) $('tempo').textContent = H.escreve(e); }
   $('cats').onclick = (e) => { const c = e.target.dataset.cat; if (c) { cat = c; desenha(); $('pecas').scrollLeft = 0; } };
   $('pecas').onclick = (e) => { const b = e.target.closest('[data-peca]'); if (!b || rodando || performance.now() - soltou < 60) return; muda();
     const n = criaPeca(b.dataset);
@@ -52,7 +55,7 @@
     // tocar numa peça escolhe a pilha dela; tocar no pé do "repetir" sai de dentro dele
     const l = v ? v.dataset.vaga : (e.target.closest('.dentro,.pe') || e.target.closest('.bloco')) && (e.target.classList.contains('dentro') ? e.target.firstChild : e.target.closest('.lista')).dataset.l;
     if (l && l !== cursor) { cursor = l; desenha(); } };
-  $('trilha').oninput = (e) => { const { b, k } = e.target.dataset; if (!b) return; const a = acha(b); if (!e.target.dataset.h) { muda(); e.target.dataset.h = 1; $('desfazer').disabled = false; } a.b.p[k] = e.target.value; guarda(); };
+  $('trilha').oninput = (e) => { const { b, k } = e.target.dataset; if (!b) return; const a = acha(b); if (!e.target.dataset.h) { muda(); e.target.dataset.h = 1; $('desfazer').disabled = false; } a.b.p[k] = e.target.value; guarda(); estima(); };
   $('trilha').onkeydown = (e) => { const id = e.target.dataset.alca; if (!id || rodando || !['ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); const a = acha(id), j = a.i + (e.key === 'ArrowUp' ? -1 : 1);
     if (j < 0 || j >= a.l.length) return; muda(); a.l.splice(a.i, 1); a.l.splice(j, 0, a.b); pronto(); document.querySelector(`[data-alca="${id}"]`).focus(); };
   // ---------- arrastar e encaixar ----------
@@ -108,7 +111,8 @@
 
   // ---------- tabuleiro ----------
   let pos = { x: 0, y: 0, a: 0 };
-  const novoMundo = () => { m = B.mundo({ ...des.m, obst: des.id === 'livre' ? obstLivre.map((o) => [...o]) : (des.m.obst || []) }); pos = { x: m.x, y: m.y, a: 0 }; };
+  const criaMundo = () => B.mundo({ ...des.m, obst: des.id === 'livre' ? obstLivre.map((o) => [...o]) : (des.m.obst || []) });
+  const novoMundo = () => { m = criaMundo(); pos = { x: m.x, y: m.y, a: 0 }; };
   const T = () => 270 / (m.max - m.min), px = (x) => 30 + (x - m.min) * T(), py = (y) => 290 - (y - m.min) * T();
   function mapa() {
     let h = '', t = T(), z = Math.min(1, t / 45);
@@ -128,7 +132,7 @@
   $('mapa').onclick = (e) => { if (des.id !== 'livre' || rodando) return; const r = $('mapa').getBoundingClientRect(), k = 320 / r.width;
     const x = Math.round(((e.clientX - r.left) * k - 30) / T()) + m.min, y = Math.round((290 - (e.clientY - r.top) * k) / T()) + m.min;
     if (x < m.min || y < m.min || x > m.max || y > m.max || (!x && !y)) return;
-    const i = obstLivre.findIndex((o) => o[0] === x && o[1] === y); if (i < 0) obstLivre.push([x, y]); else obstLivre.splice(i, 1); guarda(); novoMundo(); mapa(); };
+    const i = obstLivre.findIndex((o) => o[0] === x && o[1] === y); if (i < 0) obstLivre.push([x, y]); else obstLivre.splice(i, 1); guarda(); novoMundo(); mapa(); estima(); };
 
   // ---------- palco: Sapi de frente, com os mesmos ângulos que vão para os motores ----------
   $('sapi').innerHTML = `<g id="pe0"></g><g id="pe1"></g><g id="corpo"><circle id="halo" cx="0" cy="16" r="34" fill="#ffe27a" opacity="0"/><rect x="-18" y="28" width="36" height="12" rx="3" fill="#d99c10"/><circle id="bulbo" cx="0" cy="16" r="14" fill="#f5b81f"/><rect x="-73" y="83" width="18" height="38" rx="8" fill="#f5b81f"/><rect x="55" y="83" width="18" height="38" rx="8" fill="#f5b81f"/><path d="M-60 150V66Q-58 58-34 39H34Q58 58 60 66V150z" fill="#1f4fa3" stroke="#12346f" stroke-width="1.500"/><path d="M-60 136H60v17q0 5-6 5H-54q-6 0-6-5z" fill="#f3efe4"/><path d="M-51 72l7-7H44l7 7v13l-7 7H-44l-7-7z" fill="#f3efe4"/><g id="olhos" fill="#163a7d"><rect x="-21" y="69" width="10" height="19" rx="5"/><rect x="11" y="69" width="10" height="19" rx="5"/></g><rect x="-37" y="95" width="74" height="25" rx="12" fill="#f5b81f"/><circle cx="-15" cy="107" r="9" fill="#2c6fb0" stroke="#dfe4ea" stroke-width="2"/><circle cx="15" cy="107" r="9" fill="#2c6fb0" stroke="#dfe4ea" stroke-width="2"/><text x="0" y="151" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="10" letter-spacing="1.500" fill="#1f4fa3">SAPIENZA</text></g>`;
@@ -148,22 +152,35 @@
 
   // ---------- executar ----------
   const diz = (t, c = '') => { $('fala').textContent = t; $('fala').className = c; };
+  // O robô anda no máximo 3 minutos seguidos. O app espera o descanso antes do passo que não cabe, e depois continua do mesmo ponto.
+  const motor = H.relogio(); let ultimo = 0;
+  async function descansa() {
+    for (let s = Math.ceil(H.DESCANSO / 1000); s > 0; s--) { if (pare) throw new B.Aviso('Parado.'); if (!R.ligado()) throw new B.Aviso('A conexão com o Sapi caiu.'); diz(`O Sapi está descansando para os motores esfriarem. Continua em ${s} s.`); await espera(1000); }
+    motor.zera(); diz('O Sapi está executando.');
+  }
   const corpo = {
-    ativo: async (id) => { agora = id; document.querySelectorAll('.agora').forEach((e) => e.classList.remove('agora')); const e = document.querySelector(`[data-id="${id}"]`); if (e) { e.classList.add('agora'); if (innerWidth >= 900) e.scrollIntoView({ block: 'nearest' }); } await espera(120); },
-    sensor: async () => { const cm = R.ligado() ? +(await R.envia('S')).split(' ')[1] : B.distancia(m); diz(cm >= 200 ? 'Sensor: caminho livre' : `Sensor: ${cm} cm`); return cm; },
     passo: async (t, d) => {
+      const ms = R.ligado() ? H.movendo(t, d) : 0; if (!ms) return faz(t, d);
+      if (Date.now() - ultimo > H.DESCANSO) motor.zera();
+      if (!motor.cabe(ms)) await descansa();
+      for (let v = 0; ; v++) try { await faz(t, d); break; } catch (e) { if (e.codigo !== 'DESCANSO' || v > 1) throw e; await descansa(); }
+      motor.soma(ms); ultimo = Date.now();
+    },
+    ativo: async (id) => { agora = id; document.querySelectorAll('.agora').forEach((e) => e.classList.remove('agora')); const e = document.querySelector(`[data-id="${id}"]`); if (e) { e.classList.add('agora'); if (innerWidth >= 900) e.scrollIntoView({ block: 'nearest' }); } await espera(120); },
+    sensor: async () => { const cm = R.ligado() ? +(await R.envia('S')).split(' ')[1] : B.distancia(m); diz(cm >= 200 ? 'Sensor: caminho livre' : `Sensor: ${cm} cm`); return cm; } };
+  async function faz(t, d) {
       const lento = R.ligado() || $('real').checked, c = [];
       if (t === 'andar') { const nome = d.tras ? 'tras' : 'frente', cic = M.PADRAO.ciclosCasa, real = cic * M.MOV[nome].t, dur = lento ? real : 900; if (R.ligado()) c.push(R.envia(d.tras ? 'R 1' : 'A 1'));
         c.push(anima(dur, (k) => { pos.x = d.de[0] + (d.para[0] - d.de[0]) * k; pos.y = d.de[1] + (d.para[1] - d.de[1]) * k; mexe(); posa(M.angulos(nome, lento ? k * real : k * 2 * M.MOV[nome].t, lento ? cic : 2)); })); }
-      if (t === 'girar') { const nome = d.lado === 'E' ? 'giroA' : 'giroB', real = 5 * M.MOV[nome].t, s = d.lado === 'D' ? 90 : -90, a0 = pos.a; if (R.ligado()) c.push(R.envia('G ' + d.lado));
-        c.push(anima(lento ? real : 550, (k) => { pos.a = a0 + s * k; mexe(); posa(M.angulos(nome, k * (lento ? real : M.MOV[nome].t), lento ? 5 : 1)); })); }
+      if (t === 'girar') { const nome = d.lado === 'E' ? 'giroA' : 'giroB', cic = M.PADRAO[d.lado === 'E' ? 'ciclosGiroE' : 'ciclosGiroD'], real = cic * M.MOV[nome].t, s = d.lado === 'D' ? 90 : -90, a0 = d.a0 === undefined ? (d.a0 = pos.a) : d.a0; if (R.ligado()) c.push(R.envia('G ' + d.lado));
+        c.push(anima(lento ? real : 550, (k) => { pos.a = a0 + s * k; mexe(); posa(M.angulos(nome, k * (lento ? real : M.MOV[nome].t), lento ? cic : 1)); })); }
       if (t === 'dancar') { const T1 = M.MOV[d.m].t * d.vel * d.vezes; diz('Dançando: ' + B.DANCAS.find((x) => x[0] === d.m)[1]); if (R.ligado()) c.push(R.envia(`D ${d.m} ${d.vezes} ${Math.round(d.vel * 100)}`)); c.push(anima(T1, (k) => posa(M.angulos(d.m, k * T1, d.vezes, d.vel)))); }
       if (t === 'nota') { if (R.ligado()) c.push(R.envia(`T ${d.f} ${d.ms}`)); else bip(d.f, d.ms * 0.95); c.push(espera(d.ms)); }
       if (t === 'luz') { acende(d.v); if (R.ligado()) c.push(R.envia('L ' + d.v)); else c.push(espera(200)); }
       if (t === 'esperar') c.push(anima(d.ms, () => {}));
       if (t === 'marcar') { bip(660, 90); c.push(espera(150)); }
       await Promise.all(c); if (t === 'andar') setTimeout(mapa, 0); else if (t === 'marcar') mapa(); posa([0, 0, 0, 0]);
-    } };
+  }
   async function roda() {
     if (rodando) { pare = true; R.parar(); return; }
     if (!prog.length) return diz('A trilha está vazia. Encaixe um bloco.', 'ruim');
@@ -198,14 +215,16 @@
       painel(`<h2>Calibrar o Sapi</h2><p>Trabalho de adulto. Deixe o robô em pé, de frente para você. Direita e esquerda são as suas.</p><h3>1. Sentido e centro dos motores</h3><p>Toque em Testar. A ponta da <b>perna</b> deve ir para a sua direita. Na <b>bota</b>, o lado direito deve descer. Se fizer o contrário, toque em Inverter.</p>${J.map((n, i) => `<div class="linha"><label for="cz${i}">${n}: centro</label><input type="number" id="cz${i}" min="-15" max="15" value="0"><button data-j="${i}">Testar</button><button class="sim" data-v="${i}">Inverter</button></div>`).join('')}<h3>2. Distância e giro</h3><p>Uma casa tem 15 cm. Se ele andar menos, aumente os passos.</p><div class="linha"><label for="cc">Passos por casa</label><input type="number" id="cc" min="1" max="60"><button data-t="A 1">Testar</button></div><div class="linha"><label for="ce">Passos por giro à esquerda</label><input type="number" id="ce" min="1" max="40"><button data-t="G E">Testar</button></div><div class="linha"><label for="cd">Passos por giro à direita</label><input type="number" id="cd" min="1" max="40"><button data-t="G D">Testar</button></div><p id="cmsg" role="status"></p>`);
       const msg = (t) => { if ($('cmsg')) $('cmsg').textContent = t; }, tenta = (c) => R.envia(c).then((r) => { msg('Guardado no robô.'); return r; }, (e) => msg(e.message));
       R.envia('I').then((r) => { const v = r.split(' ').slice(1).map(Number); [0, 1, 2, 3].forEach((i) => { $('cz' + i).value = v[i]; }); $('cc').value = v[8]; $('ce').value = v[9]; $('cd').value = v[10]; }, (e) => msg(e.message));
-      $('conteudo').onchange = (e) => { const i = e.target.id, v = Math.round(+e.target.value) || 0; if (/^cz\d$/.test(i)) tenta(`C z${i[2]} ${v}`); else if (['cc', 'ce', 'cd'].includes(i)) tenta(`C ${i[1]} ${v}`); };
+      $('conteudo').onchange = (e) => { const i = e.target.id, v = Math.round(+e.target.value) || 0; if (/^cz\d$/.test(i)) tenta(`C z${i[2]} ${v}`); else if (['cc', 'ce', 'cd'].includes(i)) tenta(`C ${i[1]} ${v}`).then(() => R.envia('I')).then(leCiclos, () => {}); };
       $('conteudo').onclick = (e) => { const d = e.target.dataset; if (d.j) tenta(`J ${d.j} 8`); if (d.v) tenta(`C v${d.v} 0`); if (d.t) tenta(d.t); }; },
     sobre() { painel('<h2>Usar com o robô</h2><p>Abra o SapiLab no Chrome, num celular Android ou computador com Bluetooth, e toque em Conectar. No iPhone, o Safari não oferece essa conexão.</p><p>Deixe o Sapi no chão, longe de escadas. Ele para sozinho se a conexão cair e descansa 1 minuto a cada 3 de movimento.</p><p>SapiLab é um projeto da Sapienza Robotics Kits Educacionais.</p>'); },
   };
   $('menu').onclick = () => { $('conteudo').onclick = null; $('conteudo').onchange = null; painel('<h2>Mais opções</h2><div class="itens"><button data-p="codigo">Guardar ou abrir projeto</button><button data-p="texto">Ver o programa em texto</button><button data-p="prof">Para o professor</button><button data-p="calibrar">Calibrar o Sapi</button><a class="botao" href="montagem/">Montagem eletrônica</a><button data-p="sobre">Usar com o robô</button></div>'); $('conteudo').onclick = (e) => { const p = e.target.dataset.p; if (p) { $('conteudo').onclick = null; paineis[p](); } }; };
   R.quando((on, nome) => { $('conectar').textContent = on ? nome || 'Conectado' : 'Conectar'; $('conectar').classList.toggle('on', !!on); diz(on ? 'Sapi conectado. Rodar agora move o robô de verdade.' : 'O Sapi foi desconectado.'); });
+  // Passos por casa e por giro guardados na calibração do robô.
+  const leCiclos = (l) => { const v = l.split(' ').slice(1).map(Number); ['ciclosCasa', 'ciclosGiroE', 'ciclosGiroD'].forEach((k, i) => { if (v[8 + i] >= 1 && v[8 + i] <= 60) M.PADRAO[k] = v[8 + i]; }); estima(); };
   $('conectar').onclick = async () => { if (R.ligado()) return R.desligar(); if (!R.pode()) return paineis.sobre();
-    try { diz('Procurando o Sapi.'); await R.conectar(); } catch (e) { diz(e.name === 'NotFoundError' ? 'Nenhum robô foi escolhido.' : 'Não consegui conectar aqui. Veja se o Sapi está ligado e perto, e se o app está aberto no Chrome.', 'ruim'); } };
+    try { diz('Procurando o Sapi.'); await R.conectar(); leCiclos(await R.envia('I', 4000).catch(() => '')); } catch (e) { diz(e.name === 'NotFoundError' ? 'Nenhum robô foi escolhido.' : 'Não consegui conectar aqui. Veja se o Sapi está ligado e perto, e se o app está aberto no Chrome.', 'ruim'); } };
 
   // ---------- início ----------
   const comeca = (d) => { let e = d && d.prog ? d : null; if (!e) try { e = JSON.parse(localStorage.getItem('sapilab')); } catch {} abre(e); posa([0, 0, 0, 0]); troca(); };

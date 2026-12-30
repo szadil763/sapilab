@@ -7,6 +7,7 @@ App de programação em blocos do **Sapi**, o robô bípede da Sapienza Tecnolog
 - Blocos que se encaixam: pino embaixo, cavidade em cima. Arraste da gaveta, solte na pilha; solte na gaveta para apagar.
 - Letra `n` dentro do "repetir": `ir para (n, 2n+1)` anda sobre uma reta.
 - Danças: gingado, torção, pontinha, moonwalk, deslize, passinho do Jamal, onda e tremidinha.
+- Tempo do programa no robô, com os descansos. O app espera o descanso e continua do mesmo ponto.
 - 7 desafios com nota para o professor.
 
 ## Abrir no computador
@@ -34,6 +35,7 @@ Abra `http://localhost:8000` no Chrome.
 ## Testes
 ```
 node tests/app.test.js
+node tests/tempo.test.js
 node tests/montagem.test.js
 node tests/aulas.test.js
 bash tests/firmware.test.sh

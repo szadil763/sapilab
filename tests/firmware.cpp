@@ -19,6 +19,6 @@ int main(int c, char** v) {
   EM = AGORA + 2000; DEPOIS = "P"; t = AGORA; quer("A 3", "ERR PARADO"); assert(AGORA - t < 3500);
   VIVO = false; t = AGORA; quer("A 3", "ERR PARADO"); assert(AGORA - t < 8000); puts("parou sem sinal do app"); VIVO = true;
   EM = AGORA + 1500; CAI = true; t = AGORA; pede("A 3"); assert(AGORA - t < 3500); puts("parou quando a conexão caiu"); LIGA->onConnect(nullptr);
-  int n = 0; std::string s; while ((s = pede("A 4")) == "OK\n" && n < 20) n++; printf("descanso depois de %d vezes: %s", n, s.c_str()); assert(s == "ERR DESCANSO\n" && n < 6);
+  int n = 0; std::string s; while (t = AGORA, (s = pede("A 4")) == "OK\n" && n < 20) n++; assert(AGORA - t < 500); printf("descanso depois de %d vezes: %s", n, s.c_str()); assert(s == "ERR DESCANSO\n" && n < 6);
   quer("A 1", "ERR DESCANSO"); delay(61000); quer("A 1", "OK"); puts("firmware: tudo certo");
 }

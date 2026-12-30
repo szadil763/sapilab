@@ -72,8 +72,9 @@
   }
   const contar = (l) => l.reduce((a, b) => a + 1 + contar(b.c || []) + contar(b.s || []), 0);
 
+  // De 0 a 5, como o tabuleiro de 9 placas. O desafio do espelho usa o de 12 placas, de -4 a 3.
   function mundo(o = {}) {
-    return { x: 0, y: 0, dir: 0, min: 0, max: 6, caneta: true, obst: [], ...o,
+    return { x: 0, y: 0, dir: 0, min: 0, max: 5, caneta: true, obst: [], ...o,
       trilha: [[o.x || 0, o.y || 0, true]], marcas: [], dancas: [], sensor: 0 };
   }
   const tem = (m, x, y) => m.obst.some((o) => o[0] === x && o[1] === y);
@@ -150,7 +151,7 @@
     { id: 'quadrado', nome: 'Vértices do quadrado', oque: 'Marque os quatro vértices do quadrado: (1, 1), (4, 1), (4, 4) e (1, 4).', m: {}, alvo: [[1, 1], [4, 1], [4, 4], [1, 4]],
       ini: () => [N('ir', { x: '1', y: '1' }), N('marcar')], ok: (m) => todos(m, [[1, 1], [4, 1], [4, 4], [1, 4]]),
       prof: 'Matemática, 6º ano (EF06MA16): pares ordenados e vértices de um polígono. Depois, peçam um retângulo de área 12.' },
-    { id: 'espelho', nome: 'Espelho', oque: 'Os pontos azuis têm um reflexo do outro lado do eixo y. Marque os três reflexos.', m: { min: -4, max: 4 }, dado: [[1, 1], [3, 2], [2, 3]],
+    { id: 'espelho', nome: 'Espelho', oque: 'Os pontos azuis têm um reflexo do outro lado do eixo y. Marque os três reflexos.', m: { min: -4, max: 3 }, dado: [[1, 1], [3, 2], [2, 3]],
       ini: () => [], ok: (m) => todos(m, [[-1, 1], [-3, 2], [-2, 3]]) && m.marcas.length === 3,
       prof: 'Matemática, 7º ano: simetria em relação a um eixo. Pergunte o que acontece com o sinal do x.' },
     { id: 'reta', nome: 'A regra escondida', oque: 'Use "repetir" e a letra n para marcar (1, 2), (2, 3), (3, 4) e (4, 5) com só 3 blocos.', m: {}, alvo: [[1, 2], [2, 3], [3, 4], [4, 5]],

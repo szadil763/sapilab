@@ -88,8 +88,12 @@ const char* mover(const char* nome, int vezes, float vel, bool olha) {
   descansaAte = 0;
   if (millis() - fimMov > DESCANSO) movendo = 0;
   if (olha && distancia() < PERTO_DEMAIS) return "ERR OBSTACULO";
+  uint32_t total = (uint32_t)(m->t * vel * vezes), ms;
+  if (total > MAX_MOVENDO) return "ERR VALOR";
+  if (movendo + total > MAX_MOVENDO) { // não cabe: descansa antes de sair do lugar, para não parar no meio da casa
+    descansaAte = millis() + DESCANSO; if (!descansaAte) descansaAte = 1; movendo = 0; return "ERR DESCANSO"; }
   liga();
-  uint32_t t0 = millis(), total = (uint32_t)(m->t * vel * vezes), ms; int volta = 0; const char* r = "OK";
+  uint32_t t0 = millis(); int volta = 0; const char* r = "OK";
   while ((ms = millis() - t0) < total) {
     if (deveParar()) { r = "ERR PARADO"; break; }
     if (movendo + ms > MAX_MOVENDO) { descansaAte = millis() + DESCANSO; if (!descansaAte) descansaAte = 1; r = "ERR DESCANSO"; break; }

@@ -1,7 +1,7 @@
 # SapiLab: notas para o Claude Code
 - HTML, CSS e JS puros, sem dependências nem build. Interface em português do Brasil.
 - `js/motor.js` é a única fonte dos movimentos. Depois de mudar: `node tools/gerar-movimentos.js` e `bash tests/firmware.test.sh`.
-- `js/blocos.js`: blocos, desafios e execução. `js/robo.js`: Bluetooth. `js/app.js`: tela.
+- `js/blocos.js`: blocos, desafios e execução. `js/tempo.js`: duração e descansos. `js/robo.js`: Bluetooth. `js/app.js`: tela.
 - `firmware/sapi_firmware/movimentos.h` é gerado. Não edite.
 - `angulos()` existe em JS e em C++ e as duas precisam dar o mesmo resultado.
 - `montagem/dados.js` tem todos os fios. Se mudar um pino no `.ino`, mude lá, rode `node tools/gerar-esquema.js` e `node tests/montagem.test.js`.

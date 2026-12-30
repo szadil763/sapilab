@@ -18,4 +18,6 @@ Bluetooth BLE, serviço Nordic UART (`6e400001-b5a3-f393-e0a9-e50e24dcca9e`). Um
 
 Juntas: 0 e 1 são os quadris (pinos 26 e 27), 2 e 3 os tornozelos (32 e 33). 0 e 2 ficam à direita de quem olha o robô de frente.
 
+`ERR DESCANSO` vem antes de o robô sair do lugar. Espere 60 s e mande o mesmo comando de novo.
+
 Respostas: `OK` ou `ERR` + `OBSTACULO`, `DESCANSO`, `PARADO`, `VALOR`, `MOVIMENTO` ou `COMANDO`.

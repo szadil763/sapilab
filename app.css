@@ -19,7 +19,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr)}
 .comando{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 #rodar{background:var(--sol);color:var(--tinta);font-size:20px;font-weight:600;min-height:52px;padding:0 30px}#rodar.vai{background:#ffd9cf;color:#7a1f0c}
 .ritmo{display:flex;align-items:center;gap:8px;min-height:44px}.ritmo input{width:22px;height:22px;accent-color:var(--sol)}
-#fala{flex:1 1 100%;min-height:26px;font-weight:500}#fala.bom{color:#ffd95e}#fala.ruim{color:#ffc3b5}
+#tempo{flex:1 1 100%;font-size:16px}#tempo:empty{display:none}#fala{flex:1 1 100%;min-height:26px;font-weight:500}#fala.bom{color:#ffd95e}#fala.ruim{color:#ffc3b5}
 #oficina{display:flex;flex-direction:column;padding:14px 0 0}
 .topo{display:flex;align-items:center;gap:8px;padding:0 16px}.topo h2{font-size:22px;margin:0;font-weight:600}.topo span{flex:1;font-size:15px}.topo button{background:var(--leve);padding:0 12px}
 #trilha{padding:10px 16px 20px;flex:1}
