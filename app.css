@@ -1,3 +1,4 @@
+@font-face{font-family:Fredoka;src:url(fontes/fredoka.woff2) format('woff2');font-weight:300 700;font-display:swap}
 :root{color-scheme:light dark;--azul:#1f4fa3;--fundo-azul:#163a7d;--sol:#f5b81f;--marfim:#f6f3ea;--tinta:#13233f;
 --bg:light-dark(#ffffff,#0d1a33);--ink:light-dark(#13233f,#eef2fb);--leve:light-dark(#e9eef8,#1a2c50);--linha:light-dark(#c3cfe6,#35508a);
 --mov:#1f4fa3;--dan:#f5b81f;--som:#c4432a;--con:#0f7368;--mat:#6a3d9c}

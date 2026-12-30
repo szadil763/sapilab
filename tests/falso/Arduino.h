@@ -27,4 +27,5 @@ inline int xQueueSend(Fila* f, const void* p, int) { f->d.emplace_back((const ch
 inline int xQueueReceive(Fila* f, void* p, int t) { if (f->d.empty()) { delay(t); return 0; } memcpy(p, f->d.front().data(), f->n); f->d.pop_front(); return 1; }
 inline void xQueueReset(Fila* f) { f->d.clear(); }
 struct S_ { void begin(int) {} void println(const char*) {} }; extern S_ Serial;
-struct E_ { uint64_t getEfuseMac() { return 0x12AB00000000ull; } }; extern E_ ESP;
+extern int REINICIOS; inline uint32_t esp_random() { static uint32_t n = 7; return n = n * 1103515245u + 12345u; }
+struct E_ { void restart() { REINICIOS++; } uint64_t getEfuseMac() { return 0x12AB00000000ull; } }; extern E_ ESP;

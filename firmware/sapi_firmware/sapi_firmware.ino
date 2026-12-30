@@ -1,5 +1,6 @@
 /* Sapi, robô da Sapienza: programa do ESP32 (placa "ESP32 Dev Module").
-   Recebe comandos do SapiLab por Bluetooth BLE. Protocolo em docs/protocolo.md.
+   Recebe comandos do SapiLab por Bluetooth BLE ou pela rede Wi-Fi do próprio robô. Usa um modo de cada vez.
+   Protocolo em docs/protocolo.md. Grave com Partition Scheme "Huge APP".
    Não precisa de bibliotecas além das que vêm com o pacote ESP32. */
 #include <Arduino.h>
 #include <BLEDevice.h>
@@ -7,7 +8,11 @@
 #include <BLEUtils.h>
 #include <BLE2902.h>
 #include <Preferences.h>
+#include <WiFi.h>
+#include <esp_http_server.h>
+#include <unistd.h>
 #include "angulos.h"
+#include "pagina.h"
 
 // Pinos: perna direita, perna esquerda, bota direita, bota esquerda (lados de quem olha o robô de frente).
 const int PINO_SERVO[4] = {26, 27, 32, 33};
@@ -22,7 +27,12 @@ const int PERTO_DEMAIS = 8;                            // cm
 #define TX  "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
 
 Preferences mem;
-BLECharacteristic* tx;
+BLECharacteristic* tx = nullptr;
+httpd_handle_t site = nullptr;
+volatile int dono = -1;                                // no Wi-Fi: a conexão do aparelho que comanda. Só um por vez.
+bool wifi = false;
+int senha = 0;                                         // 8 números, sorteados em cada robô
+char nome[16];
 QueueHandle_t fila;
 volatile bool conectado = false, parar = false;
 volatile uint32_t ultimoSinal = 0;
@@ -111,6 +121,7 @@ const char* mover(const char* nome, int vezes, float vel, bool olha) {
 void carrega() {
   mem.begin("sapi", false); char k[4];
   for (int i = 0; i < 4; i++) { sprintf(k, "z%d", i); zero[i] = mem.getInt(k, 0); sprintf(k, "v%d", i); sentido[i] = mem.getInt(k, 1); }
+  wifi = mem.getInt("w", 0); senha = mem.getInt("s", 0);
   ciclos[0] = mem.getInt("c", 11); ciclos[1] = mem.getInt("e", 5); ciclos[2] = mem.getInt("d", 5);
 }
 bool calibra(const char* k, int v) {
@@ -122,16 +133,15 @@ bool calibra(const char* k, int v) {
   return false;
 }
 
-// ---------- Bluetooth ----------
-void responde(const char* s) {
-  String t = String(s) + "\n";
-  for (unsigned i = 0; i < t.length(); i += 20) { String p = t.substring(i, i + 20); tx->setValue((uint8_t*)p.c_str(), p.length()); tx->notify(); delay(8); }
-}
+// Sorteia a senha da rede. Chame com o rádio já ligado: é ele que dá números imprevisíveis.
+void sorteiaSenha() { senha = 10000000 + esp_random() % 90000000; mem.putInt("s", senha); }
+
+// ---------- conversa com o app: igual no Bluetooth e no Wi-Fi ----------
 struct Linha { char t[40]; };
-class Recebe : public BLECharacteristicCallbacks {
+struct Entrada { // junta os pedaços até completar uma linha
   Linha l; int n = 0;
-  void onWrite(BLECharacteristic* c) override {
-    uint8_t* d = c->getData(); size_t q = c->getLength(); ultimoSinal = millis();
+  void recebe(const uint8_t* d, size_t q) {
+    ultimoSinal = millis();
     for (size_t i = 0; i < q; i++) {
       if (d[i] != '\n') { if (n < 39) l.t[n++] = d[i]; continue; }
       l.t[n] = 0; n = 0;
@@ -139,11 +149,96 @@ class Recebe : public BLECharacteristicCallbacks {
       else if (strcmp(l.t, "K")) { parar = false; xQueueSend(fila, &l, 0); }
     }
   }
-};
+} entrada;
+void chega() { entrada.n = 0; ultimoSinal = millis(); conectado = true; }
+void sai() { parar = true; conectado = false; xQueueReset(fila); } // parar: o passo em curso não continua se outro aparelho entrar logo
+
+void mandaWs(int fd, const char* s) {
+  httpd_ws_frame_t f = {}; f.type = HTTPD_WS_TYPE_TEXT; f.payload = (uint8_t*)s; f.len = strlen(s);
+  httpd_ws_send_data(site, fd, &f);                    // entrega ao servidor e espera terminar
+}
+void responde(const char* s) {
+  String t = String(s) + "\n";
+  if (wifi) { int fd = dono; if (fd >= 0) mandaWs(fd, t.c_str()); return; }
+  for (unsigned i = 0; i < t.length(); i += 20) { String p = t.substring(i, i + 20); tx->setValue((uint8_t*)p.c_str(), p.length()); tx->notify(); delay(8); }
+}
+
+// ---------- Bluetooth ----------
+class Recebe : public BLECharacteristicCallbacks { void onWrite(BLECharacteristic* c) override { entrada.recebe(c->getData(), c->getLength()); } };
 class Liga : public BLEServerCallbacks {
-  void onConnect(BLEServer*) override { conectado = true; parar = false; ultimoSinal = millis(); }
-  void onDisconnect(BLEServer*) override { conectado = false; xQueueReset(fila); BLEDevice::startAdvertising(); }
+  void onConnect(BLEServer*) override { chega(); }
+  void onDisconnect(BLEServer*) override { sai(); BLEDevice::startAdvertising(); }
 };
+void iniciaBluetooth() {
+  BLEDevice::init(nome);
+  BLEServer* s = BLEDevice::createServer(); s->setCallbacks(new Liga());
+  BLEService* v = s->createService(SVC);
+  tx = v->createCharacteristic(TX, BLECharacteristic::PROPERTY_NOTIFY); tx->addDescriptor(new BLE2902());
+  BLECharacteristic* r = v->createCharacteristic(RX, BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR);
+  r->setCallbacks(new Recebe());
+  v->start();
+  BLEDevice::getAdvertising()->addServiceUUID(SVC); BLEDevice::getAdvertising()->setScanResponse(true);
+  BLEDevice::startAdvertising();
+}
+
+// ---------- Wi-Fi: o robô cria a rede, entrega o SapiLab e recebe os comandos ----------
+esp_err_t entregaPagina(httpd_req_t* q) {
+  char u[48]; size_t n = strcspn(q->uri, "?#");
+  if (n < sizeof u) {
+    memcpy(u, q->uri, n); u[n] = 0;
+    for (int i = 0; i < N_PAGINAS; i++) if (!strcmp(PAGINAS[i].uri, u)) {
+      httpd_resp_set_type(q, PAGINAS[i].tipo); httpd_resp_set_hdr(q, "Cache-Control", "no-cache");
+      if (PAGINAS[i].gzip) httpd_resp_set_hdr(q, "Content-Encoding", "gzip");
+      return httpd_resp_send(q, (const char*)PAGINAS[i].dados, PAGINAS[i].n);
+    }
+  }
+  httpd_resp_set_status(q, "404 Not Found"); return httpd_resp_send(q, "404", 3);
+}
+esp_err_t conversa(httpd_req_t* q) {
+  if (q->method == HTTP_GET) return ESP_OK;            // acabou de conectar
+  uint8_t b[64]; httpd_ws_frame_t f = {}; f.type = HTTPD_WS_TYPE_TEXT;
+  esp_err_t e = httpd_ws_recv_frame(q, &f, 0); if (e != ESP_OK) return e;
+  if (f.len > sizeof b) return ESP_FAIL;               // grande demais: fecha a conexão
+  if (!f.len) return ESP_OK;
+  f.payload = b; e = httpd_ws_recv_frame(q, &f, sizeof b); if (e != ESP_OK) return e;
+  if (f.type != HTTPD_WS_TYPE_TEXT) return ESP_OK;
+  int fd = httpd_req_to_sockfd(q);
+  if (dono != fd) {
+    const char* s; char t[24];
+    if (dono >= 0) s = "ERR OCUPADO\n";
+    else { chega(); dono = fd; sprintf(t, "N %s\n", nome); s = t; }
+    httpd_ws_frame_t r = {}; r.type = HTTPD_WS_TYPE_TEXT; r.payload = (uint8_t*)s; r.len = strlen(s);
+    e = httpd_ws_send_frame(q, &r); if (dono != fd) return e;
+  }
+  entrada.recebe(b, f.len); return ESP_OK;
+}
+void fechou(httpd_handle_t, int fd) { if (fd == dono) { dono = -1; sai(); } close(fd); }
+bool iniciaWifi() {
+  WiFi.persistent(false); WiFi.mode(WIFI_AP);
+  if (!senha) sorteiaSenha();
+  char s[12]; sprintf(s, "%d", senha);
+  int canal = 1 + 5 * (int)((ESP.getEfuseMac() >> 40) % 3); // 1, 6 ou 11: espalha os robôs da sala
+  if (!WiFi.softAP(nome, s, canal, 0, 4)) return false;
+  WiFi.setTxPower(WIFI_POWER_11dBm);                   // alcance de uma sala, com picos menores nas pilhas
+  httpd_config_t c = HTTPD_DEFAULT_CONFIG();
+  c.lru_purge_enable = true; c.close_fn = fechou; c.uri_match_fn = httpd_uri_match_wildcard;
+  if (httpd_start(&site, &c) != ESP_OK) return false;
+  httpd_uri_t w = {}; w.uri = "/ws"; w.method = HTTP_GET; w.handler = conversa; w.is_websocket = true;
+  httpd_uri_t p = {}; p.uri = "/*"; p.method = HTTP_GET; p.handler = entregaPagina;
+  return httpd_register_uri_handler(site, &w) == ESP_OK && httpd_register_uri_handler(site, &p) == ESP_OK;
+}
+
+// Ligar com a mão parada na frente do sensor por 3 segundos troca de modo, sem precisar do app.
+bool maoNoSensor() {
+  int falhas = 0;
+  for (int i = 0; i < 15; i++) {
+    int d = distancia(); if (d < 2 || d > 12) { if (++falhas > 2) return false; }
+    if (i % 5 == 4) { som(700 + i * 40); delay(80); som(0); }
+    delay(200);
+  }
+  return true;
+}
+void avisa() { for (int i = 0; i < (wifi ? 2 : 1); i++) { som(wifi ? 1200 : 800); delay(90); som(0); delay(120); } } // 1 bipe: Bluetooth. 2 bipes: Wi-Fi.
 
 void executa(const char* t) {
   char a[16] = "", b[16] = ""; int x = 0, y = 0; char s[64];
@@ -161,6 +256,11 @@ void executa(const char* t) {
         liga(); float p[4] = {0, 0, 0, 0}; p[x] = y; escreve(p); delay(800); pesNoChao(); responde("OK"); } else responde("ERR VALOR"); break;
     case 'C': if (sscanf(t, "C %7s %d", b, &x) == 2 && calibra(b, x)) { liga(); pesNoChao(); responde("OK"); } else responde("ERR VALOR"); break;
     case 'I': sprintf(s, "I %d %d %d %d %d %d %d %d %d %d %d", zero[0], zero[1], zero[2], zero[3], sentido[0], sentido[1], sentido[2], sentido[3], ciclos[0], ciclos[1], ciclos[2]); responde(s); break;
+    case 'W': // modo de conexão: W consulta, W 0 Bluetooth, W 1 Wi-Fi, W 2 sorteia outra senha (vale quando ligar de novo)
+      if (!t[1] || !strcmp(t, "W 2")) { if (t[1]) sorteiaSenha(); sprintf(s, "W %d %s %d", wifi, nome, senha); responde(s); break; }
+      if (strcmp(t, "W 0") && strcmp(t, "W 1")) { responde("ERR VALOR"); break; }
+      responde("OK"); if ((t[2] == '1') == wifi) break;
+      mem.putInt("w", t[2] == '1'); delay(400); solta(); ESP.restart(); break;
     default: responde("ERR COMANDO");
   }
 }
@@ -173,22 +273,17 @@ void setup() {
   for (int i = 0; i < 4; i++) { pwmLiga(PINO_SERVO[i], i, 50, 14); pwm(PINO_SERVO[i], i, 0); } // começam soltos
   pwmLiga(PINO_SOM, CANAL_SOM, 1000, 10); som(0);
   pwmLiga(PINO_LUZ, CANAL_LUZ, 5000, 8); pwm(PINO_LUZ, CANAL_LUZ, 40);
-  static char nome[16]; sprintf(nome, "Sapi-%04X", (unsigned)((ESP.getEfuseMac() >> 32) & 0xFFFF));
-  BLEDevice::init(nome);
-  BLEServer* s = BLEDevice::createServer(); s->setCallbacks(new Liga());
-  BLEService* v = s->createService(SVC);
-  tx = v->createCharacteristic(TX, BLECharacteristic::PROPERTY_NOTIFY); tx->addDescriptor(new BLE2902());
-  BLECharacteristic* r = v->createCharacteristic(RX, BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR);
-  r->setCallbacks(new Recebe());
-  v->start();
-  BLEDevice::getAdvertising()->addServiceUUID(SVC); BLEDevice::getAdvertising()->setScanResponse(true);
-  BLEDevice::startAdvertising();
-  Serial.println(nome);
+  sprintf(nome, "Sapi-%04X", (unsigned)((ESP.getEfuseMac() >> 32) & 0xFFFF));
+  if (maoNoSensor()) { wifi = !wifi; mem.putInt("w", wifi); }
+  bool ok = true; if (wifi) ok = iniciaWifi(); else { iniciaBluetooth(); if (!senha) sorteiaSenha(); }
+  if (ok) avisa(); else { som(200); delay(1500); som(0); } // som grave e longo: o Wi-Fi não abriu
+  char s[96]; sprintf(s, "%s, modo %s, senha do Wi-Fi: %d", nome, wifi ? "Wi-Fi (http://192.168.4.1)" : "Bluetooth", senha); Serial.println(s);
 }
 
 void loop() {
   Linha l;
   if (xQueueReceive(fila, &l, pdMS_TO_TICKS(20))) executa(l.t);
   if (ligados && millis() - fimMov > SOLTA_SERVO) solta(); // nunca segura um servo parado
+  if (wifi && dono >= 0 && millis() - ultimoSinal > SEM_SINAL) { dono = -1; sai(); } // aparelho sumiu: libera para outro
   if (!conectado) som(0);
 }
