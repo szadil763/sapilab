@@ -28,7 +28,7 @@
   function escreve(e) {
     if (!e) return '';
     const s = Math.max(5, Math.round(e.ms / 5000) * 5), min = Math.floor(s / 60), seg = s % 60;
-    return `No robô: cerca de ${[min ? min + ' min' : '', seg ? seg + ' s' : ''].filter(Boolean).join(' ')}` + (e.descansos ? `, com ${e.descansos} descanso${e.descansos > 1 ? 's' : ''} de 1 min` : '');
+    return `No robô: uns ${[min ? min + ' min' : '', seg ? seg + ' s' : ''].filter(Boolean).join(' ')}` + (e.descansos ? `, com ${e.descansos} descanso${e.descansos > 1 ? 's' : ''}` : '');
   }
   const api = { LIMITE, DESCANSO, movendo, relogio, estima, escreve };
   if (node) module.exports = api; else raiz.SapiTempo = api;

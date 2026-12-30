@@ -41,11 +41,11 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr)}
 .bloco.agora>.faixa{filter:drop-shadow(0 0 0 var(--sol)) drop-shadow(0 0 5px var(--sol)) brightness(1.12)}
 .vaga{--furo:radial-gradient(circle at 36px 5px,#0000 8.500px,#000 9px);display:block;width:min(270px,100%);min-height:44px;background:var(--leve);opacity:.75;text-align:left;font-weight:400;font-size:16px;border-radius:9px;padding:6px 14px;-webkit-mask:var(--furo);mask:var(--furo)}.vaga.aqui{opacity:1;font-weight:500;box-shadow:inset 0 0 0 2px var(--linha)}
 .sombra{--c:var(--linha);opacity:.8;max-width:100%}
-.fantasma{position:fixed;left:0;top:0;z-index:50;pointer-events:none;width:max-content;max-width:min(560px,92vw);filter:drop-shadow(0 8px 10px #0006)}.fantasma .vaga{visibility:hidden}
+.fantasma{position:fixed;left:0;top:0;z-index:950;pointer-events:none;width:max-content;max-width:min(560px,92vw);filter:drop-shadow(0 8px 10px #0006)}.fantasma .vaga{visibility:hidden}
 .levando{user-select:none;-webkit-user-select:none}.levando *{cursor:grabbing!important}
 .encaixou>.faixa{animation:encaixe .22s ease-out}@keyframes encaixe{from{transform:translateY(-7px)}60%{transform:translateY(2px)}}
 #gaveta.lixo::after{content:"Solte aqui para apagar";position:absolute;inset:0;display:grid;place-items:center;background:#7a1f0c;color:#fff;font-weight:600;font-size:18px;opacity:.88}#gaveta.sobre::after{background:#c4432a;opacity:1}
-#gaveta{position:sticky;bottom:0;background:var(--leve);padding:8px 0 4px;border-top:2px solid var(--linha);z-index:2}
+#gaveta{position:sticky;bottom:0;background:var(--leve);padding:8px 0 4px;border-top:2px solid var(--linha);z-index:900}
 #cats,#pecas{display:flex;gap:8px;overflow-x:auto;padding:0 16px;scrollbar-width:thin}#cats button{flex:none;background:none;padding:0 12px}#cats button[aria-selected=true]{background:var(--c);color:var(--t)}
 #pecas{padding-top:8px;padding-bottom:18px;gap:10px;row-gap:18px;touch-action:pan-x}#pecas button{flex:none;background:none;color:var(--t);min-height:48px;padding:4px 16px;border-radius:9px;cursor:grab;user-select:none;-webkit-user-select:none}
 dialog{border:0;border-radius:18px;padding:20px;width:min(600px,94vw);max-height:88vh;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0a1733b0}
